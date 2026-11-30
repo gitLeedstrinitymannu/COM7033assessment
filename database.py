@@ -1,8 +1,5 @@
-"""Databases: SQLite for user accounts, MongoDB (Atlas) for support cases and the audit log.
+"""Data persistence layer: SQLite for user accounts and MongoDB for cases and audit trails."""
 
-Every SQL statement uses ? placeholders and every Mongo query is built from fixed keys,
-so user input is never joined into a query (SQL / NoSQL injection prevention).
-"""
 import os
 import sqlite3
 from contextlib import closing
@@ -19,102 +16,117 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "support_cms")
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
-# Connects lazily. certifi supplies trusted CA certificates (fixes CERTIFICATE_VERIFY_FAILED).
-mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000, tlsCAFile=certifi.where())
+mongo_client = MongoClient(
+    MONGO_URI,
+    serverSelectionTimeoutMS=5000,
+    tlsCAFile=certifi.where(),
+)
 
 
-def now_text():
+def now_text() -> str:
     return datetime.now(timezone.utc).strftime(TIME_FORMAT)
 
 
-# ================================================================ SQLite (users)
-def get_sqlite():
-    path = os.getenv("SQLITE_PATH", "instance/app.db")  # read at call time so tests can override it
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    conn = sqlite3.connect(path)
-    conn.row_factory = sqlite3.Row
-    return conn
+def get_sqlite() -> sqlite3.Connection:
+    db_path = os.getenv("SQLITE_PATH", "instance/app.db")
+    os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
+    connection = sqlite3.connect(db_path)
+    connection.row_factory = sqlite3.Row
+    return connection
 
 
-def query(sql, params=(), one=False):
-    with closing(get_sqlite()) as conn:
-        rows = conn.execute(sql, params).fetchall()
-    return (rows[0] if rows else None) if one else rows
+def query(sql: str, params=(), one: bool = False):
+    with closing(get_sqlite()) as connection:
+        records = connection.execute(sql, params).fetchall()
+    if one:
+        return records[0] if records else None
+    return records
 
 
-def execute(sql, params=()):
-    with closing(get_sqlite()) as conn:
-        with conn:  # commit on success, roll back on error
-            return conn.execute(sql, params).lastrowid
+def execute(sql: str, params=()):
+    with closing(get_sqlite()) as connection:
+        with connection:
+            return connection.execute(sql, params).lastrowid
 
 
-def init_sqlite():
-    execute(
-        "CREATE TABLE IF NOT EXISTS users ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        "student_id TEXT UNIQUE, "                     # empty for staff and admin
-        "full_name TEXT NOT NULL, "
-        "email TEXT NOT NULL UNIQUE, "
-        "course TEXT, "
-        "password_hash TEXT NOT NULL, "                # Argon2id hash, never the password
-        "role TEXT NOT NULL CHECK (role IN ('student','staff','admin')), "
-        "is_active INTEGER NOT NULL DEFAULT 1, "
-        "failed_logins INTEGER NOT NULL DEFAULT 0, "
-        "locked_until TEXT, "
-        "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
-        "last_login_at TEXT)"
-    )
+def init_sqlite() -> None:
+    schema = """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id TEXT UNIQUE,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            course TEXT,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('student', 'staff', 'admin')),
+            is_active INTEGER NOT NULL DEFAULT 1,
+            failed_logins INTEGER NOT NULL DEFAULT 0,
+            locked_until TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_login_at TEXT
+        )
+    """
+    execute(schema)
 
 
-def get_user_by_email(email):
+def get_user_by_email(email: str):
     return query("SELECT * FROM users WHERE email = ?", (email,), one=True)
 
 
-def get_user_by_id(user_id):
+def get_user_by_id(user_id: int):
     return query("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
 
 
-def student_number_exists(student_id):
-    return query("SELECT 1 FROM users WHERE student_id = ?", (student_id,), one=True) is not None
+def student_number_exists(student_id: str) -> bool:
+    row = query("SELECT 1 FROM users WHERE student_id = ?", (student_id,), one=True)
+    return row is not None
 
 
-def create_user(full_name, email, password_hash, role="student", student_id=None, course=None):
-    return execute(
-        "INSERT INTO users (student_id, full_name, email, course, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)",
-        (student_id, full_name, email.lower(), course, password_hash, role),
+def create_user(full_name: str, email: str, password_hash: str, role: str = "student", student_id=None, course=None):
+    sql = (
+        "INSERT INTO users (student_id, full_name, email, course, password_hash, role) "
+        "VALUES (?, ?, ?, ?, ?, ?)"
     )
+    return execute(sql, (student_id, full_name, email.lower(), course, password_hash, role))
 
 
 def list_users():
-    return query("SELECT id, full_name, email, role, student_id, is_active, locked_until, last_login_at "
-                 "FROM users ORDER BY role, full_name")
+    sql = (
+        "SELECT id, full_name, email, role, student_id, is_active, locked_until, last_login_at "
+        "FROM users ORDER BY role, full_name"
+    )
+    return query(sql)
 
 
 def list_staff():
-    return query("SELECT id, full_name FROM users WHERE role = 'staff' AND is_active = 1 ORDER BY full_name")
+    sql = "SELECT id, full_name FROM users WHERE role = 'staff' AND is_active = 1 ORDER BY full_name"
+    return query(sql)
 
 
-def set_user_active(user_id, active):
-    """Enable or disable an account. Also clears any lockout."""
-    execute("UPDATE users SET is_active = ?, failed_logins = 0, locked_until = NULL WHERE id = ?",
-            (1 if active else 0, user_id))
+def set_user_active(user_id: int, active: bool) -> None:
+    sql = "UPDATE users SET is_active = ?, failed_logins = 0, locked_until = NULL WHERE id = ?"
+    execute(sql, (1 if active else 0, user_id))
 
 
-def record_failed_login(user, max_failures, lock_minutes):
-    failures = user["failed_logins"] + 1
-    if failures >= max_failures:
-        until = (datetime.now(timezone.utc) + timedelta(minutes=lock_minutes)).strftime(TIME_FORMAT)
-        execute("UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?", (until, user["id"]))
+def record_failed_login(user, max_failures: int, lock_minutes: int) -> None:
+    attempt_count = user["failed_logins"] + 1
+    if attempt_count >= max_failures:
+        unlock_time = (datetime.now(timezone.utc) + timedelta(minutes=lock_minutes)).strftime(TIME_FORMAT)
+        execute(
+            "UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?",
+            (unlock_time, user["id"]),
+        )
     else:
-        execute("UPDATE users SET failed_logins = ? WHERE id = ?", (failures, user["id"]))
+        execute("UPDATE users SET failed_logins = ? WHERE id = ?", (attempt_count, user["id"]))
 
 
-def record_successful_login(user_id):
-    execute("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?",
-            (now_text(), user_id))
+def record_successful_login(user_id: int) -> None:
+    execute(
+        "UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?",
+        (now_text(), user_id),
+    )
 
 
-# ================================================================ MongoDB (cases + audit)
 def get_mongo_db():
     return mongo_client[MONGO_DB_NAME]
 
@@ -127,77 +139,79 @@ def audit_collection():
     return get_mongo_db()["audit_log"]
 
 
-def init_mongo():
-    """Create indexes. Never stops the app starting if MongoDB is offline."""
+def init_mongo() -> None:
     try:
         cases().create_index("reference", unique=True)
         cases().create_index("student_id")
         audit_collection().create_index("timestamp")
-    except Exception as error:
-        print("MongoDB index setup skipped:", error)
+    except Exception as exc:
+        print("MongoDB index setup skipped:", exc)
 
 
-def next_reference():
-    """Atomic counter, so two requests at once can never get the same reference."""
-    doc = get_mongo_db()["counters"].find_one_and_update(
-        {"_id": "case_reference"}, {"$inc": {"seq": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
-    return f"SSR-{datetime.now(timezone.utc).year}-{doc['seq']:04d}"
+def next_reference() -> str:
+    counter_doc = get_mongo_db()["counters"].find_one_and_update(
+        {"_id": "case_reference"},
+        {"$inc": {"seq": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    year = datetime.now(timezone.utc).year
+    return f"SSR-{year}-{counter_doc['seq']:04d}"
 
 
-def create_case(student, category, description_enc):
-    """Names are copied into the case so staff screens need no cross-database lookups."""
-    reference = next_reference()
-    now = datetime.now(timezone.utc)
-    cases().insert_one({
-        "reference": reference,
+def create_case(student, category: str, description_enc: bytes) -> str:
+    ref_code = next_reference()
+    timestamp = datetime.now(timezone.utc)
+    document = {
+        "reference": ref_code,
         "student_id": student["id"],
         "student_name": student["full_name"],
         "student_number": student["student_id"],
         "student_course": student["course"],
         "category": category,
-        "description_enc": description_enc,   # encrypted, never plain text
+        "description_enc": description_enc,
         "status": "New",
         "priority": "Normal",
         "assigned_to_id": None,
         "assigned_to_name": None,
-        "notes": [],                          # staff-only, encrypted
-        "submitted_at": now,
-        "updated_at": now,
-        "is_archived": False,                 # "delete" = archive, so history is kept
-    })
-    return reference
+        "notes": [],
+        "submitted_at": timestamp,
+        "updated_at": timestamp,
+        "is_archived": False,
+    }
+    cases().insert_one(document)
+    return ref_code
 
 
-def log_event(action, user=None, details=None):
-    """Audit trail: who did what, when, from where. Never log passwords or case content."""
+def log_event(action: str, user=None, details=None) -> None:
     try:
-        user = user or (g.get("user") if has_request_context() else None)
-        audit_collection().insert_one({
+        actor = user or (g.get("user") if has_request_context() else None)
+        entry = {
             "timestamp": datetime.now(timezone.utc),
             "action": action,
-            "actor_id": user["id"] if user else None,
-            "actor_role": user["role"] if user else None,
+            "actor_id": actor["id"] if actor else None,
+            "actor_role": actor["role"] if actor else None,
             "ip_address": request.remote_addr if has_request_context() else None,
             "details": details,
-        })
-    except Exception as error:
-        # A Mongo outage must not stop users working, but it is reported loudly.
-        print("AUDIT LOG ERROR:", error)
+        }
+        audit_collection().insert_one(entry)
+    except Exception as exc:
+        print("AUDIT LOG ERROR:", exc)
 
 
-def check_sqlite():
+def check_sqlite() -> str:
     try:
         query("SELECT 1")
         return "connected"
-    except Exception as error:
-        print("SQLite error:", error)
+    except Exception as exc:
+        print("SQLite error:", exc)
         return "failed"
 
 
-def check_mongo():
+def check_mongo() -> str:
     try:
         mongo_client.admin.command("ping")
         return "connected"
-    except Exception as error:
-        print("MongoDB error:", error)
+    except Exception as exc:
+        print("MongoDB error:", exc)
         return "failed"

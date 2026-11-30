@@ -1,37 +1,35 @@
-// Show/hide password buttons
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-toggle-password]");
-  if (!btn) return;
-  const input = document.getElementById(btn.dataset.togglePassword);
-  const show = input.type === "password";
-  input.type = show ? "text" : "password";
-  btn.textContent = show ? "Hide" : "Show";
-});
+// 8. Dynamic Theme & Layout Format Switcher (persisted in localStorage)
+  const rootEl = document.documentElement;
+  const savedTheme = localStorage.getItem("portal_theme") || "navy";
+  const savedDensity = localStorage.getItem("portal_density") || "comfortable";
 
-// Ask before destructive actions (forms with data-confirm)
-document.addEventListener("submit", (e) => {
-  const message = e.target.dataset.confirm;
-  if (message && !window.confirm(message)) e.preventDefault();
-});
-
-// Live password checklist on the registration page
-const pw = document.getElementById("password");
-const list = document.getElementById("pw-checklist");
-if (pw && list) {
-  const rules = {
-    len: (v) => v.length >= 12, lower: (v) => /[a-z]/.test(v),
-    upper: (v) => /[A-Z]/.test(v), digit: (v) => /\d/.test(v),
+  const applyTheme = (theme) => {
+    rootEl.setAttribute("data-theme", theme);
+    localStorage.setItem("portal_theme", theme);
+    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.setTheme === theme);
+    });
   };
-  pw.addEventListener("input", () => {
-    list.querySelectorAll("li").forEach((li) => li.classList.toggle("ok", rules[li.dataset.rule](pw.value)));
-  });
-}
 
-// Character counter on the request form
-const desc = document.getElementById("description");
-const counter = document.getElementById("char-count");
-if (desc && counter) {
-  const update = () => { counter.textContent = `${desc.value.length} / ${desc.maxLength}`; };
-  desc.addEventListener("input", update);
-  update();
-}
+  const densityBtn = document.getElementById("toggle-density");
+  const applyDensity = (density) => {
+    rootEl.setAttribute("data-density", density);
+    localStorage.setItem("portal_density", density);
+    if (densityBtn) {
+      densityBtn.textContent = density === "compact" ? "Spacious View" : "Compact View";
+    }
+  };
+
+  applyTheme(savedTheme);
+  applyDensity(savedDensity);
+
+  document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme));
+  });
+
+  if (densityBtn) {
+    densityBtn.addEventListener("click", () => {
+      const next = rootEl.getAttribute("data-density") === "compact" ? "comfortable" : "compact";
+      applyDensity(next);
+    });
+  }

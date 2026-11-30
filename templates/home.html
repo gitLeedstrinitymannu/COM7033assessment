@@ -1,18 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Welcome{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Support when you need it.<br>Private, always.</h1>
-  <p>Ask for help with wellbeing, money, study, disability support or accommodation.
-     Your request is protected and only the right people can see it.</p>
+<section class="hero-banner">
+  <span class="hero-eyebrow">Confidential University Support Services</span>
+  <h1>Support when you need it.<br>Private by design.</h1>
+  <p>Submit confidential requests for wellbeing, financial advice, academic mitigation, disability adjustments, or accommodation—tracked securely from submission to resolution.</p>
   <div class="hero-actions">
-    <a class="btn btn-primary" href="{{ url_for('register') }}">Create an account</a>
-    <a class="btn btn-ghost" href="{{ url_for('login') }}">Log in</a>
+    {% if user %}
+      <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Go to My Dashboard</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Create Student Account</a>
+      <a class="btn btn-outline-sm" href="{{ url_for('login') }}">Sign in to Portal</a>
+    {% endif %}
   </div>
 </section>
+
 <section class="features">
-  <article class="card"><h3>📝 Simple to ask</h3><p>Submit a request in a couple of minutes, from any device.</p></article>
-  <article class="card"><h3>👀 Stay informed</h3><p>Follow your case from New to Closed without chasing emails.</p></article>
-  <article class="card"><h3>🔒 Private by design</h3><p>Sensitive details are encrypted and every access is recorded.</p></article>
+  <article class="feature-card">
+    <div class="feature-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="16" y1="13" x2="8" y2="13"></line>
+        <line x1="16" y1="17" x2="8" y2="17"></line>
+      </svg>
+    </div>
+    <h3>Structured Case Intake</h3>
+    <p class="muted">Select your support category, outline your situation, and submit a confidential case in minutes from any device.</p>
+  </article>
+
+  <article class="feature-card">
+    <div class="feature-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+    </div>
+    <h3>Real-Time Status Tracking</h3>
+    <p class="muted">Monitor your request as it moves from <strong>New</strong> to <strong>In Progress</strong> and <strong>Closed</strong>—without chasing scattered emails.</p>
+  </article>
+
+  <article class="feature-card">
+    <div class="feature-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </div>
+    <h3>Encrypted &amp; Audited</h3>
+    <p class="muted">All case descriptions and advisor notes are encrypted at rest, accessible strictly to assigned advisors, and logged for accountability.</p>
+  </article>
 </section>
 {% endblock %}

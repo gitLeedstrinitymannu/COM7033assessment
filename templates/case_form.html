@@ -1,25 +1,79 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit request' if editing else 'New request' }}{% endblock %}
 {% block content %}
-<section class="auth-card card wide">
-  <h1>{{ 'Edit your request' if editing else 'New support request' }}</h1>
-  <p class="muted">Share as much or as little as you're comfortable with. Your request is encrypted.</p>
-  <form method="post" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="field"><label for="category">What do you need help with?</label>
-      <select class="input" id="category" name="category" required>
-        <option value="">Choose a category</option>
-        {% for c in categories %}<option value="{{ c }}" {% if form.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-      </select></div>
-    <div class="field"><label for="description">Tell us what's happening</label>
-      <textarea class="input" id="description" name="description" rows="7" maxlength="3000"
-                placeholder="What's going on, and how can we help?" required>{{ form.description or '' }}</textarea>
-      <small class="hint right" id="char-count" aria-live="polite"></small></div>
-    {% if not editing %}
-    <div class="field check"><label><input type="checkbox" name="consent" value="y"> I understand that student support staff will read this request.</label></div>
-    {% endif %}
-    <button class="btn btn-primary btn-block" type="submit">{{ 'Save changes' if editing else 'Submit request' }}</button>
-  </form>
-  <p class="muted center">In an emergency, call 999. This service isn't monitored around the clock.</p>
+<div class="page-head">
+  <div>
+    <span class="role-badge role-student">{{ 'Update Case' if editing else 'Confidential Intake' }}</span>
+    <h1>{{ 'Edit your support request' if editing else 'Submit a support request' }}</h1>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('my_cases') }}">&larr; Back to My Requests</a>
+</div>
+
+<section class="auth-split">
+  <aside class="auth-aside">
+    <div>
+      <span class="hero-eyebrow">How It Works</span>
+      <h2>Confidential Case Submission</h2>
+      <p>Share as much or as little detail as you feel comfortable providing. Your submission is encrypted before storage and assigned to a dedicated advisor.</p>
+      <ul class="security-list">
+        <li>
+          <span class="security-dot" aria-hidden="true">1</span>
+          <span><strong>Select a Category:</strong> Choose the area that best fits your query to route it to the right team.</span>
+        </li>
+        <li>
+          <span class="security-dot" aria-hidden="true">2</span>
+          <span><strong>Describe Your Situation:</strong> Include relevant dates, module codes, or preferred contact times.</span>
+        </li>
+        <li>
+          <span class="security-dot" aria-hidden="true">3</span>
+          <span><strong>Track &amp; Edit:</strong> You can update or withdraw your request anytime while its status remains <em>New</em>.</span>
+        </li>
+      </ul>
+    </div>
+    <p class="muted"><strong>Urgent Notice:</strong> This portal is not monitored 24/7. In an immediate emergency, contact emergency services (999) or Campus Security.</p>
+  </aside>
+
+  <div class="auth-main">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="category">Support category</label>
+        <select class="input" id="category" name="category" required>
+          <option value="">Choose a category</option>
+          {% for c in categories %}
+            <option value="{{ c }}" {% if form.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="category-guide" id="category-guide" hidden aria-live="polite">
+        <strong data-guide-title></strong>
+        <span data-guide-text></span>
+      </div>
+
+      <div class="field">
+        <label for="description">Case details &amp; how we can help</label>
+        <textarea class="input" id="description" name="description" rows="8" maxlength="3000"
+                  placeholder="Describe what is happening, any upcoming deadlines, and the type of support you are looking for..." required>{{ form.description or '' }}</textarea>
+        <small class="hint right" id="char-count" aria-live="polite"></small>
+      </div>
+
+      {% if not editing %}
+        <div class="field check">
+          <label>
+            <input type="checkbox" name="consent" value="y">
+            <span>I understand that authorised Student Support staff will review this encrypted request to provide assistance.</span>
+          </label>
+        </div>
+      {% endif %}
+
+      <div class="row-actions">
+        <button class="btn btn-primary btn-block" type="submit">
+          {{ 'Save Changes' if editing else 'Submit Encrypted Request' }}
+        </button>
+      </div>
+    </form>
+  </div>
 </section>
 {% endblock %}
