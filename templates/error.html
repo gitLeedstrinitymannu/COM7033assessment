@@ -1,9 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Error {{ code }}{% endblock %}
 {% block content %}
-<section class="card center error-page">
+<section class="card error-page">
+  <span class="hero-eyebrow">System Notice</span>
   <p class="error-code">{{ code }}</p>
   <h1>{{ message }}</h1>
-  <a class="btn btn-primary" href="{{ url_for('home') }}">Back to home</a>
+  <p class="muted">The requested page could not be displayed or your current account role does not permit access.</p>
+  <div class="hero-actions center stack">
+    {% if user %}
+      <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Return to Dashboard</a>
+      <a class="btn btn-ghost" href="{{ url_for('home') }}">Home</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('home') }}">Back to Home</a>
+      <a class="btn btn-ghost" href="{{ url_for('login') }}">Sign in</a>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

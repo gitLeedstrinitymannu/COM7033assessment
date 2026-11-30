@@ -2,53 +2,123 @@
 {% from "_macros.html" import status_badge, priority_badge %}
 {% block title %}{{ 'Case queue' if staff_view else 'My requests' }}{% endblock %}
 {% block content %}
+
 <div class="page-head">
-  <h1>{{ 'Case queue' if staff_view else 'My support requests' }}</h1>
-  {% if not staff_view %}<a class="btn btn-primary" href="{{ url_for('new_case') }}">+ New request</a>{% endif %}
+  <div>
+    <span class="role-badge role-{{ 'staff' if staff_view else 'student' }}">
+      {{ 'Advisor Triage Queue' if staff_view else 'Student Case History' }}
+    </span>
+    <h1>{{ 'Support Case Queue' if staff_view else 'My Support Requests' }}</h1>
+    <p class="muted">
+      {{ 'Filter, assign, and manage incoming confidential student support cases.' if staff_view else 'Monitor the progress of your submitted requests and review advisor updates.' }}
+    </p>
+  </div>
+  {% if not staff_view %}
+    <a class="btn btn-primary" href="{{ url_for('new_case') }}">+ New Support Request</a>
+  {% endif %}
 </div>
 
 {% if staff_view %}
-<form method="get" class="filters card">
-  <label>View
-    <select name="view" class="input">
-      {% for v, label in [('all', 'All cases'), ('mine', 'Assigned to me'), ('unassigned', 'Unassigned')] %}
-        <option value="{{ v }}" {% if filters.view == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
-    </select></label>
-  <label>Status
-    <select name="status" class="input"><option value="">Any</option>
-      {% for s in statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
-    </select></label>
-  <label>Category
-    <select name="category" class="input"><option value="">Any</option>
-      {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-    </select></label>
-  <button class="btn btn-primary" type="submit">Apply</button>
-</form>
+  <form method="get" class="filters card">
+    <label>Queue View
+      <select name="view" class="input">
+        {% for v, label in [('all', 'All cases'), ('mine', 'Assigned to me'), ('unassigned', 'Unassigned')] %}
+          <option value="{{ v }}" {% if filters.view == v %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Status
+      <select name="status" class="input">
+        <option value="">Any status</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Category
+      <select name="category" class="input">
+        <option value="">Any category</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <button class="btn btn-primary" type="submit">Apply Filters</button>
+    {% if filters.view != 'all' or filters.status or filters.category %}
+      <a class="btn btn-ghost" href="{{ url_for('staff_queue') }}">Reset</a>
+    {% endif %}
+  </form>
 {% endif %}
 
 {% if cases %}
-<div class="table-wrap"><table>
-  <thead><tr>
-    <th>Reference</th>{% if staff_view %}<th>Student</th>{% endif %}<th>Category</th><th>Status</th>
-    {% if staff_view %}<th>Priority</th><th>Assigned</th>{% else %}<th>Submitted</th>{% endif %}<th>Updated</th>
-  </tr></thead>
-  <tbody>
-  {% for c in cases %}
-    <tr>
-      <td><a href="{{ url_for('staff_case' if staff_view else 'view_case', reference=c.reference) }}">{{ c.reference }}</a></td>
-      {% if staff_view %}<td>{{ c.student_name }}</td>{% endif %}
-      <td>{{ c.category }}</td><td>{{ status_badge(c.status) }}</td>
-      {% if staff_view %}<td>{{ priority_badge(c.priority) }}</td><td>{{ c.assigned_to_name or '-' }}</td>
-      {% else %}<td>{{ c.submitted_at|fmt_dt }}</td>{% endif %}
-      <td>{{ c.updated_at|fmt_dt }}</td>
-    </tr>
-  {% endfor %}
-  </tbody></table></div>
+  <div class="table-toolbar">
+    <span class="muted">Showing <strong>{{ cases|length }}</strong> {{ 'case' if cases|length == 1 else 'cases' }}</span>
+    <input type="search" class="input table-search" data-table-filter="cases-table"
+           placeholder="Quick filter by reference, category, or name..." aria-label="Quick filter cases">
+  </div>
+
+  <div class="table-wrap">
+    <table id="cases-table">
+      <thead>
+        <tr>
+          <th>Case Reference</th>
+          {% if staff_view %}<th>Student</th>{% endif %}
+          <th>Category</th>
+          <th>Status</th>
+          {% if staff_view %}
+            <th>Priority</th>
+            <th>Assigned Advisor</th>
+          {% else %}
+            <th>Submitted (UTC)</th>
+          {% endif %}
+          <th>Last Updated</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cases %}
+          <tr>
+            <td>
+              <a href="{{ url_for('staff_case' if staff_view else 'view_case', reference=c.reference) }}">
+                <code>{{ c.reference }}</code>
+              </a>
+            </td>
+            {% if staff_view %}
+              <td><strong>{{ c.student_name }}</strong></td>
+            {% endif %}
+            <td>{{ c.category }}</td>
+            <td>{{ status_badge(c.status) }}</td>
+            {% if staff_view %}
+              <td>{{ priority_badge(c.priority) }}</td>
+              <td>{{ c.assigned_to_name or 'Unassigned' }}</td>
+            {% else %}
+              <td>{{ c.submitted_at|fmt_dt }}</td>
+            {% endif %}
+            <td>{{ c.updated_at|fmt_dt }}</td>
+            <td>
+              <a class="btn btn-ghost" href="{{ url_for('staff_case' if staff_view else 'view_case', reference=c.reference) }}">
+                {{ 'Manage' if staff_view else 'Open' }}
+              </a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% else %}
-<div class="card empty center">
-  <h3>{{ 'No cases match' if staff_view else 'No requests yet' }}</h3>
-  <p class="muted">{{ 'Try changing the filters.' if staff_view else 'When you need help, start a request. It only takes a couple of minutes.' }}</p>
-  {% if not staff_view %}<a class="btn btn-primary" href="{{ url_for('new_case') }}">Start a request</a>{% endif %}
-</div>
+  <div class="card empty">
+    <h3>{{ 'No matching cases found' if staff_view else 'No support requests yet' }}</h3>
+    <p class="muted">
+      {{ 'Try adjusting or resetting your queue filters to see more cases.' if staff_view else 'When you need confidential advice or support, submit a request in a couple of minutes.' }}
+    </p>
+    {% if staff_view %}
+      <a class="btn btn-ghost" href="{{ url_for('staff_queue') }}">Clear Filters</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('new_case') }}">Start a Request</a>
+    {% endif %}
+  </div>
 {% endif %}
 {% endblock %}

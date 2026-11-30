@@ -2,45 +2,161 @@
 {% from "_macros.html" import status_tiles %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Hello, {{ user.full_name.split(' ')[0] }} 👋</h1>
+
+<div class="page-head">
+  <div>
+    <span class="role-badge role-{{ user.role }}">{{ user.role }} workspace</span>
+    <h1>Hello, {{ user.full_name.split(' ')[0] }}</h1>
+    {% if user.role == 'student' %}
+      <p class="muted">Here's where your support requests stand.</p>
+    {% elif user.role == 'staff' %}
+      <p class="muted">Your case queue at a glance.</p>
+    {% else %}
+      <p class="muted">System overview. Case content is hidden from administrators by design.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if user.role == 'student' %}
+      <a class="btn btn-primary" href="{{ url_for('new_case') }}">+ New Support Request</a>
+    {% elif user.role == 'staff' %}
+      <a class="btn btn-primary" href="{{ url_for('staff_queue') }}">Open Case Queue</a>
+    {% else %}
+      <a class="btn btn-navy" href="{{ url_for('admin_users') }}">Manage Accounts</a>
+    {% endif %}
+  </div>
+</div>
 
 {% if user.role == 'student' %}
-  <p class="muted">Here's where your support requests stand.</p>
   {{ status_tiles(counts) }}
+
   <div class="actions">
-    <div class="card"><h3>📝 New support request</h3><p class="muted">Tell us what you need help with.</p>
-      <a class="btn btn-primary" href="{{ url_for('new_case') }}">Start a request</a></div>
-    <div class="card"><h3>📂 My requests</h3><p class="muted">Follow progress and see updates.</p>
-      <a class="btn btn-ghost" href="{{ url_for('my_cases') }}">View my requests</a></div>
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+      </div>
+      <h3>Submit a Support Request</h3>
+      <p class="muted">Request confidential guidance on wellbeing, finances, academic mitigation, disability adjustments, or accommodation.</p>
+      <a class="btn btn-primary" href="{{ url_for('new_case') }}">Start a request</a>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <h3>My Submitted Requests</h3>
+      <p class="muted">Check real-time case status, review advisor responses, or edit and withdraw requests that are still marked New.</p>
+      <a class="btn btn-ghost" href="{{ url_for('my_cases') }}">View my requests</a>
+    </article>
   </div>
 
 {% elif user.role == 'staff' %}
-  <p class="muted">Your case queue at a glance.</p>
   {{ status_tiles(counts) }}
+
   <div class="actions">
-    <div class="card"><h3>🙋 Assigned to me</h3><p class="tile-n">{{ mine }}</p><p class="muted">open cases</p>
-      <a class="btn btn-ghost" href="{{ url_for('staff_queue', view='mine') }}">View mine</a></div>
-    <div class="card"><h3>📥 Unassigned</h3><p class="tile-n">{{ unassigned }}</p><p class="muted">waiting to be picked up</p>
-      <a class="btn btn-ghost" href="{{ url_for('staff_queue', view='unassigned') }}">View unassigned</a></div>
-    <div class="card"><h3>📋 Case queue</h3><p class="muted">Review, assign and update cases.</p>
-      <a class="btn btn-primary" href="{{ url_for('staff_queue') }}">Open queue</a></div>
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <h3>Assigned to Me</h3>
+      <p class="tile-n">{{ mine }}</p>
+      <p class="muted">Active cases currently under your management.</p>
+      <a class="btn btn-ghost" href="{{ url_for('staff_queue', view='mine') }}">View my caseload</a>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+          <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+        </svg>
+      </div>
+      <h3>Unassigned Queue</h3>
+      <p class="tile-n">{{ unassigned }}</p>
+      <p class="muted">Incoming student requests awaiting advisor allocation.</p>
+      <a class="btn btn-ghost" href="{{ url_for('staff_queue', view='unassigned') }}">Pick up cases</a>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+      </div>
+      <h3>Full Support Queue</h3>
+      <p class="muted">Filter cases by status or category, update priorities, and record encrypted advisor notes.</p>
+      <a class="btn btn-primary" href="{{ url_for('staff_queue') }}">Open full queue</a>
+    </article>
   </div>
 
 {% else %}
-  <p class="muted">System overview. Case content is hidden from administrators by design.</p>
+  <div class="category-guide">
+    <strong>Separation of Duties Active</strong>
+    Encrypted student case descriptions and staff notes are strictly restricted from administrator accounts by security policy.
+  </div>
+
+  <h2>Registered Accounts by Role</h2>
   <div class="tiles">
     {% for role, n in by_role.items() %}
-      <div class="tile"><span class="tile-n">{{ n }}</span><span class="tile-l">{{ role|capitalize }}s</span></div>
+      <div class="tile">
+        <span class="tile-n">{{ n }}</span>
+        <span class="tile-l">{{ role|capitalize }}s</span>
+      </div>
     {% endfor %}
   </div>
+
   <h2>Cases by status</h2>
   {{ status_tiles(counts) }}
-  <h2>Recent activity</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Time (UTC)</th><th>Action</th><th>Role</th></tr></thead>
-    <tbody>
-    {% for e in recent %}<tr><td>{{ e.timestamp|fmt_dt }}</td><td>{{ e.action }}</td><td>{{ e.actor_role or '-' }}</td></tr>
-    {% else %}<tr><td colspan="3" class="muted">No activity yet.</td></tr>{% endfor %}
-    </tbody></table></div>
+
+  <div class="stack">
+    <div class="table-toolbar">
+      <h2>Recent Security &amp; System Activity</h2>
+      <input type="search" class="input table-search" data-table-filter="recent-audit-table" placeholder="Filter recent events..." aria-label="Filter recent events">
+    </div>
+
+    <div class="table-wrap">
+      <table id="recent-audit-table">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Recorded Event</th>
+            <th>Actor Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in recent %}
+            <tr>
+              <td><code>{{ e.timestamp|fmt_dt }}</code></td>
+              <td>{{ e.action }}</td>
+              <td>
+                {% if e.actor_role %}
+                  <span class="role-badge role-{{ e.actor_role }}">{{ e.actor_role }}</span>
+                {% else %}
+                  <span class="muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="3" class="muted center">No audit activity recorded yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 {% endif %}
 {% endblock %}

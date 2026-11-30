@@ -1,14 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Audit log{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Audit log</h1></div>
-<p class="muted">The 100 most recent events. Passwords and case content are never recorded.</p>
-<div class="table-wrap"><table>
-  <thead><tr><th>Time (UTC)</th><th>Action</th><th>Role</th><th>User ID</th><th>IP address</th><th>Details</th></tr></thead>
-  <tbody>
-  {% for e in events %}
-    <tr><td>{{ e.timestamp|fmt_dt }}</td><td>{{ e.action }}</td><td>{{ e.actor_role or '-' }}</td>
-        <td>{{ e.actor_id if e.actor_id is not none else '-' }}</td><td>{{ e.ip_address or '-' }}</td><td>{{ e.details or '' }}</td></tr>
-  {% else %}<tr><td colspan="6" class="muted">No events yet.</td></tr>{% endfor %}
-  </tbody></table></div>
+
+<div class="page-head">
+  <div>
+    <span class="role-badge role-admin">Security &amp; Accountability</span>
+    <h1>System Audit Log</h1>
+    <p class="muted">Immutable trail of authentication attempts, case access events, and administrative changes.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">&larr; Back to Overview</a>
+</div>
+
+<div class="category-guide">
+  <strong>Privacy-Preserving Telemetry</strong>
+  Displaying the 100 most recent security events. To preserve confidentiality and comply with data protection policy, plaintext passwords, case descriptions, and advisor notes are never written to the audit log.
+</div>
+
+<div class="table-toolbar">
+  <span class="muted">Showing <strong>{{ events|length }}</strong> recorded {{ 'event' if events|length == 1 else 'events' }}</span>
+  <input type="search" class="input table-search" data-table-filter="audit-table"
+         placeholder="Filter by action, role, user ID, IP, or details..." aria-label="Filter audit log events">
+</div>
+
+<div class="table-wrap">
+  <table id="audit-table">
+    <thead>
+      <tr>
+        <th>Timestamp (UTC)</th>
+        <th>Action / Event</th>
+        <th>Actor Role</th>
+        <th>User ID</th>
+        <th>Source IP</th>
+        <th>Event Metadata</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+        <tr>
+          <td><code>{{ e.timestamp|fmt_dt }}</code></td>
+          <td><strong>{{ e.action }}</strong></td>
+          <td>
+            {% if e.actor_role %}
+              <span class="role-badge role-{{ e.actor_role }}">{{ e.actor_role }}</span>
+            {% else %}
+              <span class="muted">-</span>
+            {% endif %}
+          </td>
+          <td><code>{{ e.actor_id if e.actor_id is not none else '-' }}</code></td>
+          <td><code>{{ e.ip_address or '-' }}</code></td>
+          <td class="muted">{{ e.details or '-' }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" class="muted center">No audit events recorded yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

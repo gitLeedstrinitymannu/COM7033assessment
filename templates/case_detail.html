@@ -2,88 +2,171 @@
 {% from "_macros.html" import status_badge, priority_badge %}
 {% block title %}{{ case.reference }}{% endblock %}
 {% block content %}
-<a href="{{ url_for('staff_queue') if staff_view else url_for('my_cases') }}">← Back</a>
+
 <div class="page-head">
-  <h1>{{ case.reference }}</h1>
-  <div>{{ status_badge(case.status) }}{% if staff_view %} {{ priority_badge(case.priority) }}{% endif %}</div>
+  <div>
+    <span class="role-badge role-{{ 'staff' if staff_view else 'student' }}">
+      {{ 'Advisor Case Workspace' if staff_view else 'Case Record' }}
+    </span>
+    <h1><code>{{ case.reference }}</code></h1>
+    <p class="muted">{{ case.category }} &bull; Submitted {{ case.submitted_at|fmt_dt }} UTC</p>
+  </div>
+
+  <div class="row-actions">
+    {{ status_badge(case.status) }}
+    {% if staff_view %}{{ priority_badge(case.priority) }}{% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('staff_queue') if staff_view else url_for('my_cases') }}">
+      &larr; {{ 'Back to Queue' if staff_view else 'Back to My Requests' }}
+    </a>
+  </div>
 </div>
 
 <div class="detail-grid{% if not staff_view %} single{% endif %}">
   <div>
-    <div class="card">
+    <article class="card">
+      <div class="card-header">
+        <h2>{{ "Student Support Submission" if staff_view else "Your Support Request" }}</h2>
+        <span class="muted">Encrypted at rest</span>
+      </div>
+
       <dl class="meta">
-        <div><dt>Category</dt><dd>{{ case.category }}</dd></div>
-        <div><dt>Submitted</dt><dd>{{ case.submitted_at|fmt_dt }} UTC</dd></div>
-        <div><dt>Last update</dt><dd>{{ case.updated_at|fmt_dt }} UTC</dd></div>
-        <div><dt>Handled by</dt><dd>{{ case.assigned_to_name or 'Not assigned yet' }}</dd></div>
+        <div>
+          <dt>Category</dt>
+          <dd>{{ case.category }}</dd>
+        </div>
+        <div>
+          <dt>Submitted</dt>
+          <dd>{{ case.submitted_at|fmt_dt }} UTC</dd>
+        </div>
+        <div>
+          <dt>Last Updated</dt>
+          <dd>{{ case.updated_at|fmt_dt }} UTC</dd>
+        </div>
+        <div>
+          <dt>Assigned Advisor</dt>
+          <dd>{{ case.assigned_to_name or 'Awaiting allocation' }}</dd>
+        </div>
       </dl>
-      <h3>{{ "Student's request" if staff_view else 'Your request' }}</h3>
+
+      <h3>Description</h3>
       <p class="prewrap">{{ case.description }}</p>
 
       {% if not staff_view and case.status == 'New' %}
-      <div class="row-actions">
-        <a class="btn btn-ghost" href="{{ url_for('edit_case', reference=case.reference) }}">Edit request</a>
-        <form method="post" action="{{ url_for('withdraw_case', reference=case.reference) }}" class="inline"
-              data-confirm="Withdraw this request? You can submit a new one later.">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-danger" type="submit">Withdraw request</button>
-        </form>
-      </div>
+        <div class="row-actions">
+          <a class="btn btn-ghost" href="{{ url_for('edit_case', reference=case.reference) }}">Edit Request</a>
+          <form method="post" action="{{ url_for('withdraw_case', reference=case.reference) }}" class="inline"
+                data-confirm="Withdraw this request? You can submit a new one later.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit">Withdraw Request</button>
+          </form>
+        </div>
       {% endif %}
-    </div>
+    </article>
 
     {% if staff_view %}
-    <div class="card stack">
-      <h3>🔒 Internal staff notes</h3>
-      <p class="muted">Students cannot see these notes.</p>
-      {% for n in notes %}
-        <div class="note"><p class="prewrap">{{ n.text }}</p>
-          <small class="muted">{{ n.author_name }} · {{ n.created_at|fmt_dt }} UTC</small></div>
-      {% else %}<p class="muted">No notes yet.</p>{% endfor %}
-      <form method="post" action="{{ url_for('add_note', reference=case.reference) }}" novalidate>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="note">Add an internal note</label>
-          <textarea class="input" id="note" name="note" rows="4" maxlength="2000" required></textarea></div>
-        <button class="btn btn-primary" type="submit">Add note</button>
-      </form>
-    </div>
+      <section class="card stack">
+        <div class="card-header">
+          <h2>Internal Advisor Notes</h2>
+          <span class="role-badge role-staff">Staff Only</span>
+        </div>
+
+        <div class="category-guide">
+          <strong>Confidential Staff Record</strong>
+          These notes are encrypted in storage and are never visible to the student.
+        </div>
+
+        {% for n in notes %}
+          <div class="note">
+            <p class="prewrap">{{ n.text }}</p>
+            <small class="muted"><strong>{{ n.author_name }}</strong> &bull; {{ n.created_at|fmt_dt }} UTC</small>
+          </div>
+        {% else %}
+          <p class="muted">No internal advisor notes have been recorded for this case yet.</p>
+        {% endfor %}
+
+        <form method="post" action="{{ url_for('add_note', reference=case.reference) }}" class="stack" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="note">Record a new internal note</label>
+            <textarea class="input" id="note" name="note" rows="4" maxlength="2000"
+                      placeholder="Log advisor actions, follow-up steps, or assessment details..." required></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Save Internal Note</button>
+        </form>
+      </section>
     {% endif %}
   </div>
 
   {% if staff_view %}
-  <aside>
-    <div class="card">
-      <h3>Student</h3>
-      <dl class="meta one">
-        <div><dt>Name</dt><dd>{{ case.student_name }}</dd></div>
-        <div><dt>Student ID</dt><dd>{{ case.student_number }}</dd></div>
-        <div><dt>Course</dt><dd>{{ case.student_course or '-' }}</dd></div>
-      </dl>
-    </div>
-    <div class="card stack">
-      <h3>Manage case</h3>
-      <form method="post" action="{{ url_for('update_case', reference=case.reference) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="status">Status</label>
-          <select class="input" id="status" name="status">
-            {% for s in statuses %}<option value="{{ s }}" {% if case.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="priority">Priority</label>
-          <select class="input" id="priority" name="priority">
-            {% for p in priorities %}<option value="{{ p }}" {% if case.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="assigned">Assigned to</label>
-          <select class="input" id="assigned" name="assigned"><option value="">Unassigned</option>
-            {% for s in staff_list %}<option value="{{ s.id }}" {% if case.assigned_to_id == s.id %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}</select></div>
-        <button class="btn btn-primary btn-block" type="submit">Save changes</button>
-      </form>
-      {% if case.status == 'Closed' %}
-      <form method="post" action="{{ url_for('archive_case', reference=case.reference) }}" class="stack"
-            data-confirm="Archive this case? It will leave the queue.">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-ghost btn-block" type="submit">Archive closed case</button>
-      </form>
-      {% endif %}
-    </div>
-  </aside>
+    <aside>
+      <div class="card">
+        <div class="card-header">
+          <h3>Student Profile</h3>
+          <span class="role-badge role-student">Student</span>
+        </div>
+        <dl class="meta one">
+          <div>
+            <dt>Full Name</dt>
+            <dd>{{ case.student_name }}</dd>
+          </div>
+          <div>
+            <dt>Student ID</dt>
+            <dd><code>{{ case.student_number }}</code></dd>
+          </div>
+          <div>
+            <dt>Programme / Course</dt>
+            <dd>{{ case.student_course or '-' }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card stack">
+        <div class="card-header">
+          <h3>Case Controls</h3>
+        </div>
+        <form method="post" action="{{ url_for('update_case', reference=case.reference) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="field">
+            <label for="status">Case Status</label>
+            <select class="input" id="status" name="status">
+              {% for s in statuses %}
+                <option value="{{ s }}" {% if case.status == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="priority">Priority Level</label>
+            <select class="input" id="priority" name="priority">
+              {% for p in priorities %}
+                <option value="{{ p }}" {% if case.priority == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assigned">Assigned Advisor</label>
+            <select class="input" id="assigned" name="assigned">
+              <option value="">Unassigned</option>
+              {% for s in staff_list %}
+                <option value="{{ s.id }}" {% if case.assigned_to_id == s.id %}selected{% endif %}>{{ s.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button class="btn btn-primary btn-block" type="submit">Update Case</button>
+        </form>
+
+        {% if case.status == 'Closed' %}
+          <form method="post" action="{{ url_for('archive_case', reference=case.reference) }}" class="stack"
+                data-confirm="Archive this case? It will leave the active queue.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-block" type="submit">Archive Closed Case</button>
+          </form>
+        {% endif %}
+      </div>
+    </aside>
   {% endif %}
 </div>
 {% endblock %}

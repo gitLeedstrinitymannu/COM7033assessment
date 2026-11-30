@@ -1,35 +1,93 @@
 {% extends "base.html" %}
 {% block title %}Create account{% endblock %}
 {% block content %}
-<section class="auth-card card">
-  <h1>Create your account</h1>
-  <p class="muted">Takes about a minute. Your details are only used to manage your support requests.</p>
-  <form method="post" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="field"><label for="full_name">Full name</label>
-      <input class="input" id="full_name" name="full_name" value="{{ form.full_name or '' }}" autocomplete="name" required></div>
-    <div class="field"><label for="student_id">Student ID</label>
-      <input class="input" id="student_id" name="student_id" value="{{ form.student_id or '' }}" inputmode="numeric" required>
-      <small class="hint">The 6 to 10 digit number on your student card.</small></div>
-    <div class="field"><label for="email">Email address</label>
-      <input class="input" id="email" name="email" type="email" value="{{ form.email or '' }}" autocomplete="email" required></div>
-    <div class="field"><label for="course">Course</label>
-      <select class="input" id="course" name="course" required>
-        <option value="">Select your course</option>
-        {% for c in courses %}<option value="{{ c }}" {% if form.course == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-      </select></div>
-    <div class="field"><label for="password">Password</label>
-      <div class="pw-wrap"><input class="input" id="password" name="password" type="password" autocomplete="new-password" required>
-        <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show or hide password">Show</button></div></div>
-    <ul class="checklist" id="pw-checklist" aria-live="polite">
-      <li data-rule="len">At least 12 characters</li><li data-rule="lower">A lower-case letter</li>
-      <li data-rule="upper">An upper-case letter</li><li data-rule="digit">A number</li>
-    </ul>
-    <div class="field"><label for="confirm_password">Confirm password</label>
-      <div class="pw-wrap"><input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
-        <button type="button" class="pw-toggle" data-toggle-password="confirm_password" aria-label="Show or hide password">Show</button></div></div>
-    <button class="btn btn-primary btn-block" type="submit">Create account</button>
-  </form>
-  <p class="muted center">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+<section class="auth-split">
+  <aside class="auth-aside">
+    <div>
+      <span class="hero-eyebrow">Student Registration</span>
+      <h2>Set up your confidential support profile</h2>
+      <p>Register with your university details to submit support requests, receive advisor updates, and track every case in one secure workspace.</p>
+      <ul class="security-list">
+        <li>
+          <span class="security-dot" aria-hidden="true">&#10003;</span>
+          <span>Passwords hashed with Argon2id (12+ character policy)</span>
+        </li>
+        <li>
+          <span class="security-dot" aria-hidden="true">&#10003;</span>
+          <span>Your case submissions are encrypted at rest</span>
+        </li>
+        <li>
+          <span class="security-dot" aria-hidden="true">&#10003;</span>
+          <span>Edit or withdraw requests anytime while status is New</span>
+        </li>
+      </ul>
+    </div>
+    <p class="muted">Staff and administrator accounts are provisioned separately by IT Services.</p>
+  </aside>
+
+  <div class="auth-main">
+    <h1>Create student account</h1>
+    <p class="muted">Complete the fields below using your official enrollment details.</p>
+
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="full_name">Full name</label>
+        <input class="input" id="full_name" name="full_name" value="{{ form.full_name or '' }}" autocomplete="name" placeholder="e.g., Alex Morgan" required>
+      </div>
+
+      <div class="field">
+        <label for="student_id">Student ID</label>
+        <input class="input" id="student_id" name="student_id" value="{{ form.student_id or '' }}" inputmode="numeric" placeholder="6 to 10 digit ID number" required>
+        <small class="hint">Enter the 6 to 10 digit number shown on your university ID card.</small>
+      </div>
+
+      <div class="field">
+        <label for="email">University email address</label>
+        <input class="input" id="email" name="email" type="email" value="{{ form.email or '' }}" autocomplete="email" placeholder="name@university.ac.uk" required>
+      </div>
+
+      <div class="field">
+        <label for="course">Programme / Course</label>
+        <select class="input" id="course" name="course" required>
+          <option value="">Select your course</option>
+          {% for c in courses %}
+            <option value="{{ c }}" {% if form.course == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" required>
+          <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show or hide password">Show</button>
+        </div>
+        <div class="pw-meter" aria-hidden="true">
+          <div class="pw-meter-bar" id="pw-meter-bar"></div>
+        </div>
+      </div>
+
+      <ul class="checklist" id="pw-checklist" aria-live="polite">
+        <li data-rule="len">At least 12 characters</li>
+        <li data-rule="lower">A lower-case letter</li>
+        <li data-rule="upper">An upper-case letter</li>
+        <li data-rule="digit">A number</li>
+      </ul>
+
+      <div class="field">
+        <label for="confirm_password">Confirm password</label>
+        <div class="pw-wrap">
+          <input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          <button type="button" class="pw-toggle" data-toggle-password="confirm_password" aria-label="Show or hide password">Show</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Create Student Account</button>
+    </form>
+
+    <p class="muted center stack">Already registered? <a href="{{ url_for('login') }}">Sign in to your account</a></p>
+  </div>
 </section>
 {% endblock %}
