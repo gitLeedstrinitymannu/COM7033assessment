@@ -1,10 +1,7 @@
 # Requirements specification
 
 ## 1. Scenario
-A university Student Support Service handles requests about wellbeing, academic support, finance,
-disability and accommodation. It currently uses email and spreadsheets, causing security concerns, poor
-auditing and inconsistent case management. The system must let students submit requests and let staff
-manage them securely.
+A university Student Support Service handles requests about wellbeing, academic support, finance, disability and accommodation. It currently uses email and spreadsheets, causing security concerns, poor auditing and inconsistent case management. The system must let students submit requests and let staff manage them securely.
 
 ## 2. Stakeholders
 | Stakeholder | Interest |
